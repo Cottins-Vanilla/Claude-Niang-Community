@@ -47,7 +47,7 @@ function Receive-WidgetUpdateResult($Task){
   try{$result=$Task.Result|ConvertFrom-Json}catch{Write-WidgetLog $script:dataDir 'widget' ('检查更新出错：'+$_.Exception.Message);return $null}
   finally{try{$Task.Dispose()}catch{}}
   if(!$result.ok){Write-WidgetLog $script:dataDir 'widget' ('检查更新没有完成：'+[string]$result.error)}
-  else{Write-WidgetLog $script:dataDir 'widget' ('检查更新：当前 '+[string]$result.current+'，'+$(if($result.channel-eq 'beta'){'含测试版'}else{'正式版'})+'最新 '+[string]$result.latest)}
+  else{Write-WidgetLog $script:dataDir 'widget' ('检查更新：当前 '+[string]$result.current+'，'+$(if($result.channel-eq 'beta'){'最新版'}else{'稳定版'})+'范围最新 '+[string]$result.latest)}
   return $result
 }
 
@@ -62,8 +62,8 @@ function Add-WidgetUpdateMenu {
     $script:settingsMenuUi.UpdateAuto=Add-SettingsAction '自动更新' {param($sender,$event)if($script:settingsMenuSync){return};$s=Get-WidgetUpdateSettings;if($s){Set-WidgetUpdateSettings ([bool]$sender.IsChecked) $s.Beta};Update-WidgetSettingsMenu} -Description '每次启动挂件时检查一次' -Checkable -ReturnItem
     Add-SettingsDivider
     Add-SettingsSection '更新范围'
-    $script:settingsMenuUi.UpdateStable=Add-SettingsAction '正式版（默认）' {$s=Get-WidgetUpdateSettings;if($s){Set-WidgetUpdateSettings $s.AutoCheck $false};Update-WidgetSettingsMenu} -Checkable -ReturnItem
-    $script:settingsMenuUi.UpdateBeta=Add-SettingsAction '测试版' {$s=Get-WidgetUpdateSettings;if($s){Set-WidgetUpdateSettings $s.AutoCheck $true};Update-WidgetSettingsMenu} -Checkable -ReturnItem
+    $script:settingsMenuUi.UpdateStable=Add-SettingsAction '稳定版' {$s=Get-WidgetUpdateSettings;if($s){Set-WidgetUpdateSettings $s.AutoCheck $false};Update-WidgetSettingsMenu} -Checkable -ReturnItem
+    $script:settingsMenuUi.UpdateBeta=Add-SettingsAction '最新版' {$s=Get-WidgetUpdateSettings;if($s){Set-WidgetUpdateSettings $s.AutoCheck $true};Update-WidgetSettingsMenu} -Checkable -ReturnItem
     $script:settingsMenuUi.UpdateStable.Uid='radio';$script:settingsMenuUi.UpdateBeta.Uid='radio'
     $hint=New-SettingsText '只读取 GitHub 上公开的版本列表，不会自动下载或安装。' 11.5 '#9A7766'
     $hint.TextWrapping=[Windows.TextWrapping]::Wrap;$hint.Margin=[Windows.Thickness]::new(0,8,0,0)
@@ -124,7 +124,7 @@ function Show-WidgetUpdateCard([ValidateSet('checking','latest','newer','error')
   $version=if($Result -and $Result.latest){'v'+[string]$Result.latest}else{''}
   switch($State){
     'checking'{$card.Title.Text='正在检查更新…';$card.Text.Text='稍等一下，我去 GitHub 看看～';$card.Glyph.Text='↻'}
-    'latest'{$card.Title.Text='已经是最新版本';$card.Text.Text='当前 v'+$script:appVersion+'，'+$(if($Result.channel-eq 'beta'){'含测试版'}else{'正式版'})+'里没有更新的了。';$card.Glyph.Text='✓'}
+    'latest'{$card.Title.Text='已经是最新版本';$card.Text.Text='当前 v'+$script:appVersion+'，「'+$(if($Result.channel-eq 'beta'){'最新版'}else{'稳定版'})+'」范围内没有更新的了。';$card.Glyph.Text='✓'}
     'newer'{$card.Title.Text=$(if($Result.prerelease){'发现测试版 '}else{'发现新版本 '})+$version;$card.Text.Text='当前 v'+$script:appVersion+'。要去发布页下载吗？';$card.Glyph.Text='✦'}
     'error'{$card.Title.Text='检查更新没有完成';$card.Text.Text=[string]$Result.error;$card.Glyph.Text='!'}
   }
