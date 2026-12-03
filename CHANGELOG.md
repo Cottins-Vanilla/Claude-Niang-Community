@@ -4,6 +4,24 @@
 
 2.0.0 起是社区维护版（[Cottins-Vanilla/Claude-Niang-Community](https://github.com/Cottins-Vanilla/Claude-Niang-Community)）。1.3.3 及更早的版本由原作者发布，下载链接指向原仓库 [Gryphus-Triune/Claude-Niang](https://github.com/Gryphus-Triune/Claude-Niang)。
 
+## 2.1.1 — 2026-12-03
+
+「关于 Claude娘」里更新范围的两个选项改名为「稳定版」和「最新版」，更容易看懂。
+
+**下载**：在 [v2.1.1 发布页](https://github.com/Cottins-Vanilla/Claude-Niang-Community/releases/tag/v2.1.1) 的 Assets 中选择 `claude-niang-v2.1.1-windows.zip`（Windows 完整包，含挂件和可选的 Claude 桌面扩展）。`.sha256` 用于核对下载是否完整；`claude-niang-usage.mcpb` 只用于单独更新桌面扩展。
+
+### 改进
+- 右键 → 关于 Claude娘 → 更新范围：「正式版（默认）」改为「稳定版」（默认，只提醒正式版），「测试版」改为「最新版」（测试版也提醒）。原来的选择保持不变；检查结果卡片也用新的叫法。
+
+### 其他
+- README 和发布规范里提到更新范围的地方同步改用新名称。
+
+### 更新方法
+先运行旧目录的「停用Claude娘.cmd」，把新版本覆盖到同一个文件夹（保留 `claude-niang\installation.json`），再运行「安装Claude娘.cmd」。装过桌面扩展的，再双击一次新的 `.mcpb`。
+
+### 已知问题
+- 在 150% 等缩放比例的屏幕上，挂件刚启动时会先放大约 3 秒再恢复正常大小（重新打开 Claude 时最明显）；从最小化恢复不受影响。
+
 ## 2.1.0 — 2026-11-28
 
 新增检查更新和重置后自动读取，账户总览按对话统计用量，用量账本筛选和右键菜单更顺手。
