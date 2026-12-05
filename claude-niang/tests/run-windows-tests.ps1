@@ -551,6 +551,36 @@ public static class CnLaunchWindows{
     try{$null=Import-WidgetAudio 'press' (Join-Path $appDir 'assets\press.wav')}catch{$reason=$_.Exception.Message}
     Assert ($reason-like '*转换组件*') 'Missing converter misreported'
   }
+  Case 'Click sounds play on two outputs and the release waits for the press to really start' {
+    . (Import-Function (Join-Path $appDir 'runtime\common.ps1') 'Add-WidgetType')
+    Add-WidgetType -TypeName ClaudeClickPlayer -Path (Join-Path $appDir 'runtime\click-audio.cs') -CacheDirectory (Join-Path $scratch 'types')
+    $file=Join-Path $appDir 'runtime\audio.ps1'
+    foreach($name in @('Read-WidgetPcmWave','New-WidgetAudioClip','Get-WidgetPressRemaining')){. (Import-Function $file $name)}
+    $clip=New-WidgetAudioClip (Join-Path $appDir 'assets\press.wav') 0.5
+    $full=New-WidgetAudioClip (Join-Path $appDir 'assets\press.wav') 1.0
+    Assert ($clip.Rate-eq 44100 -and $clip.Channels-eq 1 -and $clip.Data.Length-eq $full.Data.Length) 'Clip format or length is wrong'
+    $loudest=0;for($i=0;$i-lt $full.Data.Length;$i+=2){$v=[Math]::Abs([int][BitConverter]::ToInt16($full.Data,$i));if($v-gt $loudest){$loudest=$v;$at=$i}}
+    Assert ([Math]::Abs([Math]::Abs([int][BitConverter]::ToInt16($clip.Data,$at))-$loudest/2)-le 1) 'Volume was not applied'
+    # Pending press: keep checking (0.02 s), but give up holding the release after 1 s.
+    $clock=[Diagnostics.Stopwatch]::StartNew()
+    $fake=@{Duration=0.12;Clock=$clock;Player=[pscustomobject]@{Press=[pscustomobject]@{Elapsed=-1}}}
+    Assert ((Get-WidgetPressRemaining $fake)-eq 0.02) 'A press still waiting for the device did not hold the release'
+    $fake.Player.Press.Elapsed=0.05
+    Assert ([Math]::Abs((Get-WidgetPressRemaining $fake)-0.13)-lt 0.0001) 'Release is not timed from the real press start'
+    $fake.Player.Press.Elapsed=-1;$fake.Clock=[pscustomobject]@{Elapsed=[TimeSpan]::FromSeconds(1.5)}
+    Assert ((Get-WidgetPressRemaining $fake)-eq 0) 'Release was held more than 1 s for a stuck press'
+    # Real outputs with a silent clip: both start on their own, then close cleanly.
+    $silent=[ClaudeClickClip]::new([byte[]]::new(8820),44100,1)
+    $player=[ClaudeClickPlayer]::new(30000)
+    try{
+      $player.Press.Play($silent);$player.Release.Play($silent)
+      $wait=[Diagnostics.Stopwatch]::StartNew()
+      while(($player.Press.Elapsed-lt 0 -or $player.Release.Elapsed-lt 0) -and $wait.ElapsedMilliseconds-lt 3000){Start-Sleep -Milliseconds 10}
+      Assert ($player.Press.Elapsed-ge 0 -and $player.Release.Elapsed-ge 0) 'A click output never started'
+      $player.Stop()
+    }finally{$player.Dispose();$player.Wait(2000)}
+    Assert (!$player.Press.IsOpen -and !$player.Release.IsOpen) 'Audio outputs stayed open after closing'
+  }
   Case 'Both native helper sources compile with bundled SDK' {
     $sdk=Join-Path $appDir 'runtime\webview2'
     foreach($name in @('claude-browser','claude-host')){

@@ -1,4 +1,4 @@
-﻿# Preloaded, volume-scaled PCM; native playback stays on one audio worker.
+﻿# Preloaded, volume-scaled PCM; press and release play on two separate audio outputs.
 if ($null -eq (Get-Variable -Name claudeNiangAudio -Scope Script -ErrorAction SilentlyContinue)) {
     $script:claudeNiangAudio = $null
 }
@@ -19,90 +19,8 @@ function Get-WidgetAudioVolume {
     return [Math]::Min(1.0, [Math]::Max(0.0, $value))
 }
 
-if(!('ClaudeNiangPcm' -as [type])){
-    Add-WidgetType -TypeName ClaudeNiangPcm -TypeDefinition @'
-using System;
-public static class ClaudeNiangPcm {
- public static byte[] Scale(byte[] source,int offset,int length,double volume){
-  var output=(byte[])source.Clone();
-  for(int i=offset;i<offset+length;i+=2){
-   int value=(short)(source[i]|(source[i+1]<<8));
-   int scaled=(int)Math.Round(value*volume,MidpointRounding.AwayFromZero);
-   short sample=(short)Math.Max(-32768,Math.Min(32767,scaled));
-   output[i]=(byte)(sample&255);output[i+1]=(byte)((sample>>8)&255);
-  }
-  return output;
- }
-}
-'@
-}
-if(!('ClaudeClickAudioQueue' -as [type])){
-    Add-WidgetType -TypeName ClaudeClickAudioQueue -TypeDefinition @'
-using System;
-using System.Collections.Concurrent;
-using System.Runtime.InteropServices;
-using System.Threading;
-public sealed class ClaudeClickAudioQueue : IDisposable {
- [DllImport("winmm.dll", EntryPoint="PlaySoundW")]
- [return: MarshalAs(UnmanagedType.Bool)]
- private static extern bool PlaySound(IntPtr sound, IntPtr module, uint flags);
- // One pending command: a blocked driver must not accumulate stale clicks.
- private readonly BlockingCollection<byte[]> queue=new BlockingCollection<byte[]>(1);
- private readonly Thread worker;
- private readonly Func<IntPtr,uint,bool> play;
- private static readonly object gate=new object();
- private static ClaudeClickAudioQueue owner;
- private GCHandle current;
- private bool closed;
- private volatile string error;
- public string Error { get { return error; } }
- public ClaudeClickAudioQueue() : this((sound,flags)=>PlaySound(sound,IntPtr.Zero,flags)) {}
- public ClaudeClickAudioQueue(Func<IntPtr,uint,bool> playback){
-  play=playback;
-  worker=new Thread(Loop);worker.IsBackground=true;worker.Name="claude-click-audio";worker.Start();
- }
- private static void Reset(){
-  if(owner==null)return;
-  // Keep asynchronous PCM memory pinned until native playback really stops.
-  if(!owner.play(IntPtr.Zero,0))throw new InvalidOperationException("Audio stop failed");
-  if(owner.current.IsAllocated)owner.current.Free();
-  owner=null;
- }
- private void Run(byte[] wave){
-  lock(gate){
-   for(int attempt=0;attempt<2;attempt++){
-    try{
-     Reset();
-     if(wave==null){error=null;return;}
-     current=GCHandle.Alloc(wave,GCHandleType.Pinned);owner=this;
-     // SoundPlayer discards this BOOL; inspect it and reset/retry once instead.
-     if(play(current.AddrOfPinnedObject(),0x0007)){error=null;return;}
-     error="Audio playback failed";
-    }catch(Exception ex){error=ex.Message;}
-   }
-  }
- }
- private void Loop(){
-  try{foreach(byte[] wave in queue.GetConsumingEnumerable()){
-   if(queue.IsAddingCompleted)break;
-   Run(wave);
-  }}finally{
-   lock(gate){if(owner==this){try{Reset();}catch(Exception ex){error=ex.Message;}}}
-   lock(queue){closed=true;queue.Dispose();}
-  }
- }
- public void Play(byte[] wave){
-  lock(queue){
-   if(closed)return;
-   if(!queue.TryAdd(wave)){byte[] stale;queue.TryTake(out stale);queue.TryAdd(wave);}
-  }
- }
- public void Stop(){Play(null);}
- public void Dispose(){lock(queue){if(!closed){closed=true;queue.CompleteAdding();}}}
- public void Wait(int milliseconds){worker.Join(milliseconds);}
-}
-'@
-}
+# runtime\click-audio.cs: pre-scaled clips and the two waveOut outputs (press, release).
+Add-WidgetType -TypeName ClaudeClickPlayer -Path (Join-Path $PSScriptRoot 'click-audio.cs')
 function Read-WidgetPcmWave([string]$Path) {
     $file=[IO.File]::OpenRead($Path)
     try{
@@ -128,12 +46,12 @@ function Read-WidgetPcmWave([string]$Path) {
     }
     if(!$formatSeen -or !$dataSeen -or $dataLength-le 0 -or $dataLength%$align-ne 0){throw 'WAV音频数据无效。'}
     if([long]$dataLength-gt [long]$rate*$align*5){throw '音效超过5秒，请选择不超过5秒的文件。'}
-    return @{Bytes=$bytes;Offset=$dataOffset;Length=$dataLength;Duration=([double]$dataLength/$align/$rate)}
+    return @{Bytes=$bytes;Offset=$dataOffset;Length=$dataLength;Rate=[int]$rate;Channels=[int]($align/2);Duration=([double]$dataLength/$align/$rate)}
 }
 function Get-WidgetWaveSeconds([string]$Path){return (Read-WidgetPcmWave $Path).Duration}
 function New-WidgetAudioClip([string]$Path,[double]$Volume) {
     $wave=Read-WidgetPcmWave $Path
-    return ,([ClaudeNiangPcm]::Scale($wave.Bytes,$wave.Offset,$wave.Length,$Volume))
+    return [ClaudeClickClip]::Scale($wave.Bytes,$wave.Offset,$wave.Length,$wave.Rate,$wave.Channels,$Volume)
 }
 
 function Read-WidgetAudioPreferences([string]$DataDir) {
@@ -172,7 +90,7 @@ function Get-WidgetCustomAudioPath($Audio,[string]$Slot) {
 function Close-WidgetAudioState($Audio) {
     if(!$Audio){return}
     $Audio.Timer.Stop()
-    if($Audio.Queue){try{$Audio.Queue.Dispose();$Audio.Queue.Wait(500)}catch{}}
+    if($Audio.Player){try{$Audio.Player.Dispose();$Audio.Player.Wait(500)}catch{}}
     $Audio.Press=$null;$Audio.Release=$null
 }
 function New-WidgetAudioState([string]$AppDir,[string]$DataDir,$Preferences) {
@@ -180,7 +98,7 @@ function New-WidgetAudioState([string]$AppDir,[string]$DataDir,$Preferences) {
     $audio=@{AppDir=$AppDir;DataDir=$DataDir;Preferences=$Preferences;Errors=@{}
         Press=$null;Release=$null;PressPath=$null;ReleasePath=$null
         Volume=(Get-WidgetAudioVolume);Timer=$timer;Clock=[Diagnostics.Stopwatch]::new()
-        Queue=[ClaudeClickAudioQueue]::new()
+        Player=[ClaudeClickPlayer]::new()
         Duration=0.0;Pressing=$false;PressEnded=$true;PendingRelease=$false;ReleasePlayed=$true}
     try{
         foreach($slot in @('press','release')){
@@ -203,10 +121,11 @@ function New-WidgetAudioState([string]$AppDir,[string]$DataDir,$Preferences) {
             if(!$audio -or ![object]::ReferenceEquals($sender,$audio.Timer)){return}
             $audio.Timer.Stop()
             if(!$audio.PendingRelease -or $audio.Pressing){return}
-            $remaining=$audio.Duration+0.06-$audio.Clock.Elapsed.TotalSeconds
+            $remaining=Get-WidgetPressRemaining $audio
             if($remaining-gt 0.002){$audio.Timer.Interval=[TimeSpan]::FromSeconds($remaining);$audio.Timer.Start();return}
             $audio.PressEnded=$true;Invoke-WidgetReleaseNow
         })
+        Invoke-WidgetAudioWarm $audio
         return $audio
     }catch{Close-WidgetAudioState $audio;throw}
 }
@@ -223,7 +142,7 @@ function Set-WidgetAudioVolume {
             $audio[$slot]=$clips[$slot]
         }
         $audio.Volume=$value
-        $audio.Queue.Stop()
+        $audio.Player.Stop()
     }catch{
         $script:soundVolume=$audio.Volume
     }
@@ -234,14 +153,30 @@ function Invoke-WidgetReleaseNow {
     $audio.Timer.Stop();$audio.PendingRelease=$false;$audio.ReleasePlayed=$true
     if(!(Get-WidgetAudioEnabled) -or (Get-WidgetAudioVolume)-le 0 -or !$audio.Release){return}
     Set-WidgetAudioVolume
-    # Native stop/play and recovery stay on the audio worker, away from dragging.
-    if($audio.Queue){try{$audio.Queue.Play($audio.Release)}catch{}}
+    # Native stop/play and recovery stay on the audio workers, away from dragging.
+    if($audio.Player){try{$audio.Player.Release.Play($audio.Release)}catch{}}
+}
+# Seconds until the release sound should start: 0.06 s after the press sound ends,
+# counted from when the press sound really started. A slow audio device can hold
+# the press back; then keep checking, but never hold the release past 1 s.
+function Get-WidgetPressRemaining($Audio) {
+    $elapsed=if($Audio.Player){$Audio.Player.Press.Elapsed}else{$Audio.Clock.Elapsed.TotalSeconds}
+    if($elapsed-lt 0){
+        if($Audio.Clock.Elapsed.TotalSeconds-ge 1.0){return 0}
+        return 0.02
+    }
+    return $Audio.Duration+0.06-$elapsed
+}
+# Opens the audio outputs ahead of a click (opening one takes about 0.1 s).
+function Invoke-WidgetAudioWarm($Audio=$script:claudeNiangAudio) {
+    if(!$Audio -or !$Audio.Player -or !(Get-WidgetAudioEnabled)){return}
+    try{$Audio.Player.Warm($Audio.Press,$Audio.Release)}catch{}
 }
 function Stop-WidgetAudio {
     $audio=$script:claudeNiangAudio
     if(!$audio){return}
     $audio.Timer.Stop();$audio.PendingRelease=$false;$audio.ReleasePlayed=$true;$audio.Pressing=$false;$audio.PressEnded=$true;$audio.Clock.Reset()
-    if($audio.Queue){try{$audio.Queue.Stop()}catch{}}
+    if($audio.Player){try{$audio.Player.Stop()}catch{}}
 }
 function Initialize-WidgetAudio {
     param([Parameter(Mandatory=$true)][string]$AppDir,[string]$DataDir)
@@ -263,8 +198,8 @@ function Play-WidgetPressSound {
     if(!(Get-WidgetAudioEnabled) -or (Get-WidgetAudioVolume)-le 0 -or (!$audio.Press -and !$audio.Release)){$audio.Pressing=$false;return}
     $audio.Pressing=$true;$audio.PressEnded=(!$audio.Press);$audio.ReleasePlayed=$false;$audio.Clock.Restart()
     Set-WidgetAudioVolume
-    # Keep the original stop-then-play sequence without waiting on the UI thread.
-    if($audio.Press -and $audio.Queue){try{$audio.Queue.Play($audio.Press)}catch{$audio.PressEnded=$true}}
+    # The press output restarts on its own worker; a release still playing keeps going.
+    if($audio.Press -and $audio.Player){try{$audio.Player.Press.Play($audio.Press)}catch{$audio.PressEnded=$true}}
 }
 function Play-WidgetReleaseSound {
     $audio=$script:claudeNiangAudio
@@ -274,7 +209,7 @@ function Play-WidgetReleaseSound {
     if(!$audio.Release){$audio.ReleasePlayed=$true;return}
     $audio.PendingRelease=$true
     if(!$audio.Press -or $audio.PressEnded){Invoke-WidgetReleaseNow;return}
-    $remaining=$audio.Duration+0.06-$audio.Clock.Elapsed.TotalSeconds
+    $remaining=Get-WidgetPressRemaining $audio
     if($remaining-le 0.002){$audio.PressEnded=$true;Invoke-WidgetReleaseNow;return}
     $audio.Timer.Interval=[TimeSpan]::FromSeconds($remaining);$audio.Timer.Start()
 }
@@ -365,7 +300,7 @@ function Invoke-WidgetAudioPreview([ValidateSet('press','release')][string]$Slot
     Stop-WidgetAudio
     try{
         $clip=New-WidgetAudioClip $source (Get-WidgetAudioVolume)
-        $audio.Queue.Play($clip)
+        if($Slot-eq 'press'){$audio.Player.Press.Play($clip)}else{$audio.Player.Release.Play($clip)}
     }catch{throw ($audio.Preferences[$Slot].name+[Environment]::NewLine+'音效文件不可用，请重新选择。')}
 }
 function Select-WidgetAudioFile {
@@ -395,8 +330,8 @@ function Get-WidgetAudioStatus {
     $status=@{enabled=(Get-WidgetAudioEnabled);volume=(Get-WidgetAudioVolume);backend=$null;ready=[bool]$audio;mode='builtin';press=$null;release=$null}
     if(!$audio){return $status}
     $status.mode=$audio.Preferences.mode;$status.error=$audio.Preferences.loadError
-    if($audio.Queue.Error){$status.error=$audio.Queue.Error}
-    if($audio.Press -or $audio.Release){$status.backend='winmm.PlaySound'}
+    if($audio.Player.Error){$status.error=$audio.Player.Error}
+    if($audio.Press -or $audio.Release){$status.backend='winmm.waveOut'}
     foreach($slot in @('press','release')){
         $entry=$audio.Preferences[$slot];$source=Get-WidgetCustomAudioPath $audio $slot
         $status[$slot]=@{name=if($entry){$entry.name}else{'无声'};configured=[bool]$entry;available=([bool]$source -and [IO.File]::Exists($source) -and !$audio.Errors[$slot]);active=[bool]$audio[$slot];error=$audio.Errors[$slot]}

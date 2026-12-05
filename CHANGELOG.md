@@ -4,6 +4,11 @@
 
 2.0.0 起是社区维护版（[Cottins-Vanilla/Claude-Niang-Community](https://github.com/Cottins-Vanilla/Claude-Niang-Community)）。1.3.3 及更早的版本由原作者发布，下载链接指向原仓库 [Gryphus-Triune/Claude-Niang](https://github.com/Gryphus-Triune/Claude-Niang)。
 
+## 未发布
+
+### 修复
+- 连续快速点角色时，有时只听到「松开」的声音，「按下」的声音丢了。以前两个音效共用一个播放通道，在部分电脑上停掉正在播的声音要卡 0.1~0.6 秒，排队中的「按下」会被随后的「松开」顶掉；现在按下和松开各用一个独立的播放通道，「松开」按「按下」实际开始播放的时间接上。
+
 ## 2.1.1 — 2026-12-03
 
 「关于 Claude娘」里更新范围的两个选项改名为「稳定版」和「最新版」，更容易看懂。
