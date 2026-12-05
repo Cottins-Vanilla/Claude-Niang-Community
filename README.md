@@ -4,11 +4,11 @@
   <p><strong>把 Claude 额度，放进桌面角色的气泡里。</strong></p>
   <p>点一下看额度与重置时间，打开用量管理看本机 Claude Code 用量；也可以换形象、写语录，让她跟着音乐跳动。</p>
   <p>
-    <a href="https://github.com/Cottins-Vanilla/Claude-Niang-Community/releases/tag/v2.1.1"><img src="https://img.shields.io/badge/Release-v2.1.1-D97757" alt="当前版本 2.1.1"></a>
+    <a href="https://github.com/Cottins-Vanilla/Claude-Niang-Community/releases/tag/v2.1.2"><img src="https://img.shields.io/badge/Release-v2.1.2-D97757" alt="当前版本 2.1.2"></a>
     <a href="https://github.com/Cottins-Vanilla/Claude-Niang-Community/actions/workflows/ci.yml"><img src="https://github.com/Cottins-Vanilla/Claude-Niang-Community/actions/workflows/ci.yml/badge.svg?branch=main" alt="自动检查状态"></a>
     <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4" alt="面向 Windows 10 / 11">
   </p>
-  <p><a href="https://github.com/Cottins-Vanilla/Claude-Niang-Community/releases/download/v2.1.1/claude-niang-v2.1.1-windows.zip"><strong>下载 Windows 完整包</strong></a> · <a href="#下载与安装">安装说明</a> · <a href="https://github.com/Cottins-Vanilla/Claude-Niang-Community/releases/tag/v2.1.1">版本更新</a> · <a href="#常见问题">常见问题</a> · <a href="https://github.com/Cottins-Vanilla/Claude-Niang-Community/issues/new/choose">反馈问题</a></p>
+  <p><a href="https://github.com/Cottins-Vanilla/Claude-Niang-Community/releases/download/v2.1.2/claude-niang-v2.1.2-windows.zip"><strong>下载 Windows 完整包</strong></a> · <a href="#下载与安装">安装说明</a> · <a href="https://github.com/Cottins-Vanilla/Claude-Niang-Community/releases/tag/v2.1.2">版本更新</a> · <a href="#常见问题">常见问题</a> · <a href="https://github.com/Cottins-Vanilla/Claude-Niang-Community/issues/new/choose">反馈问题</a></p>
 </div>
 
 > [!NOTE]
@@ -26,7 +26,7 @@
 | | 本仓库（原版） | 社区维护版 |
 |---|---|---|
 | 仓库 | The-Scales-of-Themis/Claude-Niang（原 Gryphus-Triune/Claude-Niang） | [Cottins-Vanilla/Claude-Niang-Community](https://github.com/Cottins-Vanilla/Claude-Niang-Community) |
-| 最新版本 | 1.3.3（2026-10-29），不再更新 | **2.1.1**（2026-12-03），后续版本都在这里发布 |
+| 最新版本 | 1.3.3（2026-10-29），不再更新 | **2.1.2**（2026-12-05），后续版本都在这里发布 |
 | 下载 | 下文「下载与安装」（旧版） | [Releases 最新版](https://github.com/Cottins-Vanilla/Claude-Niang-Community/releases/latest) |
 | 问题反馈 | 新问题请提交到社区维护版 | [提交反馈](https://github.com/Cottins-Vanilla/Claude-Niang-Community/issues/new/choose) |
 
@@ -65,20 +65,20 @@ Free 或部分组织可能没有额度窗口；挂件无法提供接口没有返
 
 ## 下载与安装
 
-**当前程序版本：2.1.1** · [版本说明](https://github.com/Cottins-Vanilla/Claude-Niang-Community/releases/tag/v2.1.1) · [完整更新记录](CHANGELOG.md)
+**当前程序版本：2.1.2** · [版本说明](https://github.com/Cottins-Vanilla/Claude-Niang-Community/releases/tag/v2.1.2) · [完整更新记录](CHANGELOG.md)
 
-本版把「关于 Claude娘」里更新范围的选项改名为「稳定版」和「最新版」；2.1.0 新增了检查更新、重置后自动读取和账户总览的对话分布。首次使用请选择 Windows 完整包；对话扩展为可选项。
+本版修复连续快速点角色时「按下」音效丢失的问题；2.1.0 新增了检查更新、重置后自动读取和账户总览的对话分布。首次使用请选择 Windows 完整包；对话扩展为可选项。
 
 先准备好 **Claude 桌面端、Node.js LTS 和 WebView2**。安装器会检查依赖；挂件使用自己的登录窗口，与 Claude 桌面端的登录相互独立。
 
 | 你要做什么 | 选择哪个文件 |
 |---|---|
-| 首次安装或更新挂件 | **[claude-niang-v2.1.1-windows.zip](https://github.com/Cottins-Vanilla/Claude-Niang-Community/releases/download/v2.1.1/claude-niang-v2.1.1-windows.zip)**，包含挂件和可选桌面扩展。 |
-| 已有挂件，只更新 Claude 对话扩展 | [claude-niang-usage.mcpb](https://github.com/Cottins-Vanilla/Claude-Niang-Community/releases/download/v2.1.1/claude-niang-usage.mcpb)，也可在完整包的“Claude桌面扩展”文件夹找到。[扩展安装说明](#在-claude-对话里问额度) |
-| 核对下载文件是否完整 | [SHA-256 校验文件](https://github.com/Cottins-Vanilla/Claude-Niang-Community/releases/download/v2.1.1/claude-niang-v2.1.1-windows.zip.sha256)，普通安装无需打开。 |
+| 首次安装或更新挂件 | **[claude-niang-v2.1.2-windows.zip](https://github.com/Cottins-Vanilla/Claude-Niang-Community/releases/download/v2.1.2/claude-niang-v2.1.2-windows.zip)**，包含挂件和可选桌面扩展。 |
+| 已有挂件，只更新 Claude 对话扩展 | [claude-niang-usage.mcpb](https://github.com/Cottins-Vanilla/Claude-Niang-Community/releases/download/v2.1.2/claude-niang-usage.mcpb)，也可在完整包的“Claude桌面扩展”文件夹找到。[扩展安装说明](#在-claude-对话里问额度) |
+| 核对下载文件是否完整 | [SHA-256 校验文件](https://github.com/Cottins-Vanilla/Claude-Niang-Community/releases/download/v2.1.2/claude-niang-v2.1.2-windows.zip.sha256)，普通安装无需打开。 |
 | 阅读或参与开发 | 仓库源码或发布页的 `Source code`；这些归档不包含构建好的桌面扩展。 |
 
-1. 点击上方 **Windows 完整包** 下载，或从 [2.1.1 发布页](https://github.com/Cottins-Vanilla/Claude-Niang-Community/releases/tag/v2.1.1) 的 Assets 选择同名 ZIP。
+1. 点击上方 **Windows 完整包** 下载，或从 [2.1.2 发布页](https://github.com/Cottins-Vanilla/Claude-Niang-Community/releases/tag/v2.1.2) 的 Assets 选择同名 ZIP。
 2. **完整解压**到以后不会移动的文件夹，例如 `%LOCALAPPDATA%\Programs\Claude娘额度挂件`。不要在压缩包里直接运行。
 3. 双击 **安装Claude娘.cmd**，按提示检查依赖并在 Claude 娘自己的登录窗口中登录 claude.ai。安装不需要管理员权限。
 4. 打开 Claude 桌面端主窗口，点右下角的角色或 **↻**。气泡出现读取时间和账号提供的额度窗口，就完成了。

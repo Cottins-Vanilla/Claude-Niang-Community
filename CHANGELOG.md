@@ -4,10 +4,24 @@
 
 2.0.0 起是社区维护版（[Cottins-Vanilla/Claude-Niang-Community](https://github.com/Cottins-Vanilla/Claude-Niang-Community)）。1.3.3 及更早的版本由原作者发布，下载链接指向原仓库 [Gryphus-Triune/Claude-Niang](https://github.com/Gryphus-Triune/Claude-Niang)。
 
-## 未发布
+## 2.1.2 — 2026-12-05
+
+修复连续快速点角色时「按下」的音效丢失、只剩「松开」声音的问题。
+
+**下载**：在 [v2.1.2 发布页](https://github.com/Cottins-Vanilla/Claude-Niang-Community/releases/tag/v2.1.2) 的 Assets 中选择 `claude-niang-v2.1.2-windows.zip`（Windows 完整包，含挂件和可选的 Claude 桌面扩展）。`.sha256` 用于核对下载是否完整；`claude-niang-usage.mcpb` 只用于单独更新桌面扩展。
 
 ### 修复
 - 连续快速点角色时，有时只听到「松开」的声音，「按下」的声音丢了。以前两个音效共用一个播放通道，在部分电脑上停掉正在播的声音要卡 0.1~0.6 秒，排队中的「按下」会被随后的「松开」顶掉；现在按下和松开各用一个独立的播放通道，「松开」按「按下」实际开始播放的时间接上。
+
+### 其他
+- 版本号三段改称「默认代表号.大版本.小版本」，README 和发布规范同步；什么时候递增的规则不变。
+
+### 更新方法
+先运行旧目录的「停用Claude娘.cmd」，把新版本覆盖到同一个文件夹（保留 `claude-niang\installation.json`），再运行「安装Claude娘.cmd」。装过桌面扩展的，再双击一次新的 `.mcpb`。
+
+### 已知问题
+- 在 150% 等缩放比例的屏幕上，挂件刚启动时会先放大约 3 秒再恢复正常大小（重新打开 Claude 时最明显）；从最小化恢复不受影响。
+- 新的点击音效已在一台电脑上实测连续点击；其他声卡和蓝牙耳机是适配目标，尚未实机验证。
 
 ## 2.1.1 — 2026-12-03
 
