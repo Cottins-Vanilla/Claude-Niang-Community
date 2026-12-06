@@ -4,10 +4,21 @@
 
 2.0.0 起是社区维护版（[Cottins-Vanilla/Claude-Niang-Community](https://github.com/Cottins-Vanilla/Claude-Niang-Community)）。1.3.3 及更早的版本由原作者发布，下载链接指向原仓库 [Gryphus-Triune/Claude-Niang](https://github.com/Gryphus-Triune/Claude-Niang)。
 
-## 未发布
+## 2.1.3 — 2026-12-06
+
+用量账本「Token 活动」的「累计」改为「折线图」，每天用了多少 Tokens、哪天多哪天少，一眼就能看出来。
+
+**下载**：在 [v2.1.3 发布页](https://github.com/Cottins-Vanilla/Claude-Niang-Community/releases/tag/v2.1.3) 的 Assets 中选择 `claude-niang-v2.1.3-windows.zip`（Windows 完整包，含挂件和可选的 Claude 桌面扩展）。`.sha256` 用于核对下载是否完整；`claude-niang-usage.mcpb` 只用于单独更新桌面扩展。
 
 ### 改进
-- 用量账本「Token 活动」的「累计」改为「折线图」：把「每天」的 Tokens 画成一条折线。平时线上不画圆点，鼠标停在哪天就显示那天的点和明细。
+- 用量账本「Token 活动」的「累计」改为「折线图」：把每天的 Tokens（输入+输出）画成一条折线。平时线上只标出最后一天，鼠标停在哪天，才显示那天的圆点和明细。
+
+### 更新方法
+先运行旧目录的「停用Claude娘.cmd」，把新版本覆盖到同一个文件夹（保留 `claude-niang\installation.json`），再运行「安装Claude娘.cmd」。装过桌面扩展的，再双击一次新的 `.mcpb`。
+
+### 已知问题
+- 在 150% 等缩放比例的屏幕上，挂件刚启动时会先放大约 3 秒再恢复正常大小（重新打开 Claude 时最明显）；从最小化恢复不受影响。
+- 2.1.2 的新点击音效已在一台电脑上实测连续点击；其他声卡和蓝牙耳机是适配目标，尚未实机验证。
 
 ## 2.1.2 — 2026-12-05
 
