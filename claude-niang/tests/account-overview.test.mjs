@@ -214,7 +214,7 @@ test('filters: ranges, custom days, model and conversation',t=>{
   assert.equal(options[0].value,'session:s1','most replies first');assert.deepEqual(options.map(o=>o.value).sort(),['session:s1','session:s2','session:s3','session:s4']);
   assert.ok(options.every(o=>o.label.includes(' · 记录已消失')),'state shown after the name');
 });
-test('charts: record days, calendar fallback, daily/weekly series, cumulative and heatmap',t=>{
+test('charts: record days, calendar fallback, daily/weekly series and heatmap',t=>{
   const rows=sample(t);
   assert.deepEqual(L.recordDays(rows,14).map(d=>d.replies),[1,1,1,3]);
   const recent=L.recentDays(rows,14,NOW);
@@ -224,7 +224,7 @@ test('charts: record days, calendar fallback, daily/weekly series, cumulative an
   assert.equal(daily.length,30,'a named range shows all of its days');assert.equal(daily.at(-1).replies,3);
   const weekly=L.series(rows,'week');assert.ok(weekly.every(w=>new Date(w.start).getDay()===1),'weeks start on Monday');
   assert.equal(weekly.reduce((s,w)=>s+w.replies,0),6);
-  const cumulative=L.cumulative(daily);assert.equal(cumulative.at(-1).cumulativeTokens,daily.reduce((s,d)=>s+d.tokens,0));
+  assert.equal(daily.reduce((s,d)=>s+d.tokens,0),L.totals(L.filterRows(rows,{range:'30d'},NOW)).tokens,'the daily line adds up to the range total');
   const map=L.heatmap(rows,NOW,53);
   assert.equal(map.cells.length,53*7);assert.equal(map.cells.filter(c=>c.tokens>0).length,4,'today, 1, 10 and 45 days ago');
   assert.ok(map.cells.filter(c=>c.future).every(c=>c.tokens===0));assert.ok(map.cells.some(c=>c.level===4));
@@ -245,13 +245,13 @@ test('distribution and sessions: subagents counted inside their session, search 
   assert.equal(json.totals.replies,6);assert.equal(json.sessions.length,4);
   assert.deepEqual(L.filterOptions(rows).models.map(m=>m.label).sort(),['Haiku 5.5','Mystery 1','Opus 5.5','Sonnet 5.5']);
 });
-test('合计 counts every token, also in the running sum and the heatmap',t=>{
+test('合计 counts every token, also per day and in the heatmap',t=>{
   const root=scratch(t);
   write(root,'a/s.jsonl',[reply({id:'h1',daysAgo:1,input:10,output:100,cw5:5,cw1h:20,cr:1000}),reply({id:'h2',input:1,output:2,cw5:0,cw1h:3,cr:4})]);
   const rows=rowsOf(root);
   assert.equal(L.allTokens(L.totals(rows)),10+100+5+20+1000+1+2+3+4);
-  const points=L.cumulative(L.series(rows,'day',{now:NOW}));
-  assert.deepEqual(points.map(p=>p.cumulativeAll),[1135,1145]);
+  const points=L.series(rows,'day',{now:NOW});
+  assert.deepEqual(points.map(p=>L.allTokens(p)),[1135,10]);
   const cells=L.heatmap(rows,NOW).cells.filter(c=>c.all);
   assert.deepEqual(cells.map(c=>[c.tokens,c.all]),[[110,1135],[3,10]]);
 });

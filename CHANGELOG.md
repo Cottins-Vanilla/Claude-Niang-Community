@@ -4,6 +4,11 @@
 
 2.0.0 起是社区维护版（[Cottins-Vanilla/Claude-Niang-Community](https://github.com/Cottins-Vanilla/Claude-Niang-Community)）。1.3.3 及更早的版本由原作者发布，下载链接指向原仓库 [Gryphus-Triune/Claude-Niang](https://github.com/Gryphus-Triune/Claude-Niang)。
 
+## 未发布
+
+### 改进
+- 用量账本「Token 活动」的「累计」改为「折线图」：把「每天」的 Tokens 画成一条折线。平时线上不画圆点，鼠标停在哪天就显示那天的点和明细。
+
 ## 2.1.2 — 2026-12-05
 
 修复连续快速点角色时「按下」的音效丢失、只剩「松开」声音的问题。
