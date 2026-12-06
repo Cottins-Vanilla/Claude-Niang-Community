@@ -169,20 +169,28 @@ function barChart(points,{highlightLast=true,labelEvery=1,title=p=>p.day}={}){
   box.append(bars,axis);
   return box;
 }
-function areaChart(points){
+// The same daily Tokens as the 每天 bars, drawn as one line. Points stay hidden
+// (the last day keeps a small dot); hovering a day shows its point and a guide.
+function lineChart(points,{labelEvery=1}={}){
   const box=el('div');
   if(!points.length){box.append(el('div',{class:'empty',text:'没有符合条件的记录。'}));return box;}
-  const max=Math.max(...points.map(p=>p.cumulativeTokens),1),n=points.length;
-  const x=i=>n===1?50:i/(n-1)*100,y=v=>100-v/max*94;
-  const line=points.map((p,i)=>(i?'L':'M')+x(i).toFixed(2)+' '+y(p.cumulativeTokens).toFixed(2)).join(' ');
-  const svg=`<svg class="area" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="area-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c6613f" stop-opacity=".22"/><stop offset="1" stop-color="#c6613f" stop-opacity="0"/></linearGradient></defs><path class="fill" d="${line} L ${x(n-1)} 100 L ${x(0)} 100 Z"/><path class="line" d="${line}"/></svg>`;
-  box.innerHTML=svg;
-  box.prepend(el('div',{class:'gridline',style:'bottom:calc(24px + (100% - 24px) * 0.94)'},el('span',{text:L.formatTokens(max)})));
-  // Invisible hover columns for the tooltip, and the date axis.
-  const cols=el('div',{class:'bars dense'}),axis=el('div',{class:'axis'});const every=Math.ceil(n/10);
+  const max=Math.max(...points.map(p=>p.tokens),1),n=points.length;
+  // One column per day, points at the column centres, so the date axis lines up.
+  const x=i=>(i+.5)/n*100,y=v=>100-v/max*94;
+  const line=points.map((p,i)=>(i?'L':'M')+x(i).toFixed(3)+' '+y(p.tokens).toFixed(3)).join(' ');
+  box.innerHTML=`<svg class="area" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="area-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c6613f" stop-opacity=".18"/><stop offset="1" stop-color="#c6613f" stop-opacity="0"/></linearGradient></defs><path class="fill" d="${line} L ${x(n-1).toFixed(3)} 100 L ${x(0).toFixed(3)} 100 Z"/><path class="line" d="${line}"/></svg>`;
+  box.prepend(el('div',{class:'gridline',style:'bottom:calc(24px + (100% - 24px) * 0.94)'},el('span',{text:L.formatTokens(max)})),
+    el('div',{class:'gridline',style:'bottom:calc(24px + (100% - 24px) * 0.47)'}));
+  const place=(node,i)=>{node.style.left=x(i)+'%';node.style.top=`calc((100% - 24px) * ${y(points[i].tokens)/100})`;return node;};
+  const guide=el('div',{class:'line-guide'}),dot=el('div',{class:'line-dot'});
+  box.append(place(el('div',{class:'line-dot last'}),n-1),guide,dot);
+  const cols=el('div',{class:'bars line-cols'}),axis=el('div',{class:'axis line-axis'});
   points.forEach((p,i)=>{
-    cols.append(el('div',{class:'col',dataset:{tip:usageTip(p.day+' 累计',{...p,tokens:p.cumulativeTokens,allTokens:p.cumulativeAll,cost:p.cumulativeCost,input:p.input,output:p.output})+`<div class="row"><span>当天</span><span>${L.formatTokens(p.tokens)}</span></div>`}}));
-    axis.append(el('span',{text:i%every===0 || i===n-1?shortDay(p.day):''}));
+    const col=el('div',{class:'col',dataset:{tip:usageTip(p.day,p)}});
+    col.addEventListener('mouseenter',()=>{place(dot,i).classList.add('on');guide.style.left=x(i)+'%';guide.classList.add('on');});
+    col.addEventListener('mouseleave',()=>{dot.classList.remove('on');guide.classList.remove('on');});
+    cols.append(col);
+    axis.append(el('span',{text:i%labelEvery===0 || i===n-1?shortDay(p.day):''}));
   });
   box.append(cols,axis);
   return box;
@@ -387,8 +395,9 @@ function renderLedger(){
   if(state.chartMode==='heatmap'){
     const unranged=L.filterRows(state.rows,{...state.filter,range:'all'},now);
     chart.replaceChildren(heatmapChart(unranged));note='最近一年每天的 Tokens（不受时间筛选影响）';
-  }else if(state.chartMode==='cumulative'){
-    chart.replaceChildren(areaChart(L.cumulative(L.series(rows,'day',{from:start,to:end}))));note='从筛选范围开始累计';
+  }else if(state.chartMode==='line'){
+    const points=L.series(rows,'day',{from:start,to:end});
+    chart.replaceChildren(lineChart(points,{labelEvery:Math.max(1,Math.ceil(points.length/12))}));note='每天的 Tokens（输入+输出）';
   }else{
     const points=L.series(rows,state.chartMode,{from:start,to:end});
     chart.replaceChildren(barChart(points,{highlightLast:true,labelEvery:Math.max(1,Math.ceil(points.length/12)),title:p=>state.chartMode==='week'?p.day+' 起一周':p.day}));

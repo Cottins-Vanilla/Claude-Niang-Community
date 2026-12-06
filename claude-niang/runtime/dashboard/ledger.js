@@ -130,10 +130,6 @@ export function series(rows,mode='day',{from=null,to=null,now=Date.now()}={}) {
 }
 // Every token of a total: input, output, cache write and cache read (合计).
 export const allTokens=t=>(t?.input||0)+(t?.output||0)+(t?.cacheWrite||0)+(t?.cacheRead||0);
-export function cumulative(points) {
-  let tokens=0,all=0,cost=0;
-  return points.map(p=>{tokens+=p.tokens;all+=allTokens(p);cost+=p.cost;return {...p,cumulativeTokens:tokens,cumulativeAll:all,cumulativeCost:cost};});
-}
 
 // GitHub-style activity calendar: `weeks` columns ending with the current week.
 export function heatmap(rows,now=Date.now(),weeks=53) {
