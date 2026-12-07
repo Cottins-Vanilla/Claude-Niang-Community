@@ -4,6 +4,11 @@
 
 2.0.0 起是社区维护版（[Cottins-Vanilla/Claude-Niang-Community](https://github.com/Cottins-Vanilla/Claude-Niang-Community)）。1.3.3 及更早的版本由原作者发布，下载链接指向原仓库 [Gryphus-Triune/Claude-Niang](https://github.com/Gryphus-Triune/Claude-Niang)。
 
+## 未发布
+
+### 其他
+- README 说明用量账本不包含在云端运行的 Claude Code 会话（例如 Claude 项目里的云端对话）：这些用量计入额度，但不在本机记录里。
+
 ## 2.1.3 — 2026-12-06
 
 用量账本「Token 活动」的「累计」改为「折线图」，每天用了多少 Tokens、哪天多哪天少，一眼就能看出来。
