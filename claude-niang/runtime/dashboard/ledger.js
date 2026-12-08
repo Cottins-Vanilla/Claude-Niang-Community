@@ -258,7 +258,8 @@ export function filterOptions(rows,lookup=null) {
 // --- formatting and export -------------------------------------------------------
 export function formatTokens(value) {
   const n=Number(value)||0;
-  if(n>=1e8)return (n/1e8).toFixed(n>=1e10?0:2).replace(/\.?0+$/,'')+' 亿';
+  // String(+x) drops only trailing zeros after the decimal point (2.50 → 2.5), never those of an integer (100 stays 100).
+  if(n>=1e8)return String(+(n/1e8).toFixed(n>=1e10?0:2))+' 亿';
   if(n>=1e4)return (n/1e4).toFixed(n>=1e6?0:1).replace(/\.0$/,'')+' 万';
   return Math.round(n).toLocaleString('en-US');
 }
