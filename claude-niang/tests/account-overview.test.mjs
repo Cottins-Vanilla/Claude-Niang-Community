@@ -258,6 +258,10 @@ test('合计 counts every token, also per day and in the heatmap',t=>{
 
 test('formatting',()=>{
   assert.deepEqual([L.formatTokens(668),L.formatTokens(12345),L.formatTokens(2953000),L.formatTokens(463000000)],['668','1.2 万','295 万','4.63 亿']);
+  // 亿: two decimals below 100 亿 with trailing zeros dropped; integers keep their zeros.
+  assert.deepEqual([1e8,2.5e8,3.42e8,9.9999e9,1e10,1.5e10,1e11].map(L.formatTokens),['1 亿','2.5 亿','3.42 亿','100 亿','100 亿','150 亿','1000 亿']);
+  // 万: one decimal below 100 万, whole numbers from 100 万.
+  assert.deepEqual([1e4,1.227e7,1e6,1e7,9999].map(L.formatTokens),['1 万','1227 万','100 万','1000 万','9,999']);
   assert.deepEqual([L.formatCost(null),L.formatCost(0.004),L.formatCost(1234.5)],['未定价','<$0.01','$1,234.50']);
   assert.deepEqual(['claude-opus-5-5','claude-sonnet-4-5-20250929','claude-haiku-5','x'].map(L.modelName),['Opus 5.5','Sonnet 4.5','Haiku 5','x']);
   assert.deepEqual(['claude-desktop','cli','claude-vscode','sdk-ts','',  'mcp'].map(L.entryKind),['desktop','cli','ide','sdk','unknown','other']);
